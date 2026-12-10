@@ -1,9 +1,17 @@
-"""Точка входа в приложение эмулятора."""
+"""Точка входа в приложение."""
+import tkinter as tk
+
+try:
+    from src.gui import EmulatorGUI
+except ImportError:
+    from gui import EmulatorGUI
 
 
 def main() -> None:
     """Запускает приложение."""
-    print("Эмулятор запущен. (Код GUI будет добавлен позже)")
+    root = tk.Tk()
+    EmulatorGUI(root)
+    root.mainloop()
 
 
 if __name__ == "__main__":
