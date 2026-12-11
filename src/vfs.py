@@ -6,12 +6,9 @@ class VFS:
     """Класс для загрузки файловой системы в память."""
 
     def __init__(self, physical_path: str = "") -> None:
-        """Инициализирует VFS.
-        
-        Args:
-            physical_path: Путь к реальной папке на диске.
-        """
+        """Инициализирует VFS."""
         self.root = {"type": "dir", "children": {}}
+        self.current_path = "/"
         
         if physical_path and os.path.isdir(physical_path):
             self.root = self._load_directory(physical_path)
@@ -24,7 +21,7 @@ class VFS:
                 print("Создана VFS по умолчанию в памяти.")
 
     def _load_directory(self, path: str) -> dict:
-        """Рекурсивно читает папку и возвращает словарь."""
+        """Рекурсивно читает папку."""
         node = {"type": "dir", "children": {}}
         try:
             for entry in os.scandir(path):
@@ -34,7 +31,6 @@ class VFS:
                             content = f.read()
                     except UnicodeDecodeError:
                         content = ""
-                    
                     node["children"][entry.name] = {
                         "type": "file", 
                         "size": entry.stat().st_size,
@@ -46,12 +42,60 @@ class VFS:
             pass
         return node
 
+    def get_node(self, path: str) -> dict:
+        """Возвращает узел по указанному пути."""
+        if not path or path == "/":
+            return self.root
+            
+        if path.startswith("/"):
+            current_node = self.root
+            parts = [p for p in path.split("/") if p]
+        else:
+            current_node = self.get_node(self.current_path)
+            parts = [p for p in path.split("/") if p]
+
+        for part in parts:
+            if part == "..":
+                # Упрощенная обработка перехода вверх
+                if self.current_path != "/":
+                    parent_path = "/".join(self.current_path.split("/")[:-1])
+                    if not parent_path:
+                        parent_path = "/"
+                    current_node = self.get_node(parent_path)
+            elif part == ".":
+                continue
+            else:
+                if "children" in current_node and part in current_node["children"]:
+                    current_node = current_node["children"][part]
+                else:
+                    raise FileNotFoundError(f"Нет такого файла или каталога: {path}")
+        return current_node
+
+    def change_dir(self, path: str) -> None:
+        """Меняет текущую директорию."""
+        target_node = self.get_node(path)
+        if target_node.get("type") != "dir":
+            raise NotADirectoryError(f"Не является каталогом: {path}")
+            
+        if path.startswith("/"):
+            self.current_path = path
+        else:
+            if path == "..":
+                if self.current_path != "/":
+                    self.current_path = "/".join(self.current_path.split("/")[:-1])
+                    if not self.current_path:
+                        self.current_path = "/"
+            elif path != ".":
+                if self.current_path == "/":
+                    self.current_path = f"/{path}"
+                else:
+                    self.current_path = f"{self.current_path}/{path}"
+        # Очистка лишних слэшей
+        while "//" in self.current_path:
+            self.current_path = self.current_path.replace("//", "/")
+
     def save_to_disk(self, dest_path: str) -> None:
-        """Сохраняет VFS из памяти на диск.
-        
-        Args:
-            dest_path: Путь, куда сохранять.
-        """
+        """Сохраняет VFS из памяти на диск."""
         os.makedirs(dest_path, exist_ok=True)
         self._write_directory(self.root, dest_path)
 
