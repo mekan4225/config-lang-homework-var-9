@@ -2,17 +2,7 @@
 
 
 def execute_command(command: str, args: list[str], vfs, history: list[str]) -> str:
-    """Выполняет команду.
-    
-    Args:
-        command: Имя команды.
-        args: Аргументы.
-        vfs: Экземпляр VFS.
-        history: Список истории команд.
-        
-    Returns:
-        Строка с результатом.
-    """
+    """Выполняет команду."""
     if command == "history":
         return "\n".join(f"{i+1}  {cmd}" for i, cmd in enumerate(history))
         
@@ -44,8 +34,19 @@ def execute_command(command: str, args: list[str], vfs, history: list[str]) -> s
             return "Ошибка: не указан путь"
         try:
             vfs.change_dir(args[0])
-            return "" # cd ничего не выводит при успехе
+            return "" 
         except (FileNotFoundError, NotADirectoryError) as e:
+            return str(e)
+            
+    elif command == "chown":
+        if len(args) < 2:
+            return "Ошибка: используйте chown <новый_владелец> <путь>"
+        new_owner = args[0]
+        target = args[1]
+        try:
+            vfs.change_owner(target, new_owner)
+            return f"Владелец '{target}' изменен на '{new_owner}'"
+        except FileNotFoundError as e:
             return str(e)
             
     elif command in ("ls", "cd"):
