@@ -7,7 +7,7 @@ class VFS:
 
     def __init__(self, physical_path: str = "") -> None:
         """Инициализирует VFS."""
-        self.root = {"type": "dir", "children": {}}
+        self.root = {"type": "dir", "children": {}, "owner": "root"}
         self.current_path = "/"
         
         if physical_path and os.path.isdir(physical_path):
@@ -22,7 +22,7 @@ class VFS:
 
     def _load_directory(self, path: str) -> dict:
         """Рекурсивно читает папку."""
-        node = {"type": "dir", "children": {}}
+        node = {"type": "dir", "children": {}, "owner": "root"}
         try:
             for entry in os.scandir(path):
                 if entry.is_file():
@@ -34,7 +34,8 @@ class VFS:
                     node["children"][entry.name] = {
                         "type": "file", 
                         "size": entry.stat().st_size,
-                        "content": content
+                        "content": content,
+                        "owner": "root"
                     }
                 elif entry.is_dir():
                     node["children"][entry.name] = self._load_directory(entry.path)
@@ -56,7 +57,6 @@ class VFS:
 
         for part in parts:
             if part == "..":
-                # Упрощенная обработка перехода вверх
                 if self.current_path != "/":
                     parent_path = "/".join(self.current_path.split("/")[:-1])
                     if not parent_path:
@@ -90,9 +90,13 @@ class VFS:
                     self.current_path = f"/{path}"
                 else:
                     self.current_path = f"{self.current_path}/{path}"
-        # Очистка лишних слэшей
         while "//" in self.current_path:
             self.current_path = self.current_path.replace("//", "/")
+
+    def change_owner(self, path: str, new_owner: str) -> None:
+        """Меняет владельца файла или папки."""
+        node = self.get_node(path)
+        node["owner"] = new_owner
 
     def save_to_disk(self, dest_path: str) -> None:
         """Сохраняет VFS из памяти на диск."""
