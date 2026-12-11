@@ -20,9 +20,9 @@ class EmulatorGUI:
     """Класс графического интерфейса эмулятора."""
 
     def __init__(
-        self, root: tk.Tk, vfs_name: str = DEFAULT_VFS_NAME,
-        vfs_path: str = "", log_path: str = "", script_path: str = ""
-    ) -> None:
+        self, root: tk.Tk, vfs_name: str = DEFAULT_VFS_NAME, vfs_path: str = "",
+        log_path: str = "", script_path: str = "", vfs_instance=None
+        ) -> None:
         """Инициализирует окно и виджеты."""
         self.root = root
         self.vfs_name = vfs_name
