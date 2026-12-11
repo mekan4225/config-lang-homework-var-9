@@ -38,7 +38,7 @@ def main() -> None:
 
     root = tk.Tk()
     # Передаем параметры в интерфейс
-    EmulatorGUI(root, vfs_path=args.vfs, log_path=args.log)
+    EmulatorGUI(root, vfs_path=args.vfs, log_path=args.log, script_path=args.script)
     root.mainloop()
 
 
