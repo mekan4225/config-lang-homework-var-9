@@ -11,6 +11,7 @@ except ImportError:
     from commands import execute_stub
     from logger import EventLogger
 
+# Константы (чтобы не было "магических чисел" по правилам)
 WINDOW_WIDTH = 600
 WINDOW_HEIGHT = 400
 DEFAULT_VFS_NAME = "default_vfs"
@@ -20,14 +21,29 @@ class EmulatorGUI:
     """Класс графического интерфейса эмулятора."""
 
     def __init__(
-        self, root: tk.Tk, vfs_name: str = DEFAULT_VFS_NAME, vfs_path: str = "",
-        log_path: str = "", script_path: str = "", vfs_instance=None
-        ) -> None:
-        """Инициализирует окно и виджеты."""
+        self, 
+        root: tk.Tk, 
+        vfs_name: str = DEFAULT_VFS_NAME,
+        vfs_path: str = "",
+        log_path: str = "",
+        script_path: str = "",
+        vfs_instance=None
+    ) -> None:
+        """Инициализирует окно и виджеты.
+
+        Args:
+            root: Главное окно Tkinter.
+            vfs_name: Имя текущей VFS.
+            vfs_path: Путь к физическому расположению VFS.
+            log_path: Путь к лог-файлу.
+            script_path: Путь к стартовому скрипту.
+            vfs_instance: Экземпляр загруженной VFS.
+        """
         self.root = root
         self.vfs_name = vfs_name
         self.vfs_path = vfs_path
         self.log_path = log_path
+        self.vfs = vfs_instance
         self.logger = EventLogger(log_path)
 
         self.root.title(f"Эмулятор - VFS: {self.vfs_name}")
@@ -35,7 +51,6 @@ class EmulatorGUI:
 
         self._setup_ui()
         
-        # Если передан скрипт, запускаем его
         if script_path:
             self.root.after(500, lambda: self._run_script(script_path))
 
@@ -108,21 +123,20 @@ class EmulatorGUI:
             self._append_output(f"vfs_name={self.vfs_name}")
             self.logger.log(raw_input)
         elif command == "vfs-save":
-        if not args:
-            self._append_output("Ошибка: укажите путь для сохранения")
-        else:
-            try:
-                self.vfs.save_to_disk(args[0])
-                self._append_output(f"VFS успешно сохранена в {args[0]}")
-                self.logger.log(raw_input)
-            except Exception as e:
-                self._append_output(f"Ошибка сохранения: {e}")
-                self.logger.log(raw_input, str(e))
+            if not args:
+                self._append_output("Ошибка: укажите путь для сохранения")
+            else:
+                try:
+                    self.vfs.save_to_disk(args[0])
+                    self._append_output(f"VFS успешно сохранена в {args[0]}")
+                    self.logger.log(raw_input)
+                except Exception as error:
+                    self._append_output(f"Ошибка сохранения: {error}")
+                    self.logger.log(raw_input, str(error))
         else:
             result = execute_stub(command, args)
             self._append_output(result)
             
-            # Логируем ошибку, если команда не найдена
             if command not in ("ls", "cd"):
                 self.logger.log(raw_input, "Команда не найдена")
             else:
