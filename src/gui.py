@@ -4,14 +4,13 @@ from tkinter import ttk
 
 try:
     from src.parser import parse_input
-    from src.commands import execute_stub
+    from src.commands import execute_command
     from src.logger import EventLogger
 except ImportError:
     from parser import parse_input
-    from commands import execute_stub
+    from commands import execute_command
     from logger import EventLogger
 
-# Константы (чтобы не было "магических чисел" по правилам)
 WINDOW_WIDTH = 600
 WINDOW_HEIGHT = 400
 DEFAULT_VFS_NAME = "default_vfs"
@@ -29,22 +28,14 @@ class EmulatorGUI:
         script_path: str = "",
         vfs_instance=None
     ) -> None:
-        """Инициализирует окно и виджеты.
-
-        Args:
-            root: Главное окно Tkinter.
-            vfs_name: Имя текущей VFS.
-            vfs_path: Путь к физическому расположению VFS.
-            log_path: Путь к лог-файлу.
-            script_path: Путь к стартовому скрипту.
-            vfs_instance: Экземпляр загруженной VFS.
-        """
+        """Инициализирует окно и виджеты."""
         self.root = root
         self.vfs_name = vfs_name
         self.vfs_path = vfs_path
         self.log_path = log_path
         self.vfs = vfs_instance
         self.logger = EventLogger(log_path)
+        self.history = []
 
         self.root.title(f"Эмулятор - VFS: {self.vfs_name}")
         self.root.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
@@ -72,10 +63,17 @@ class EmulatorGUI:
 
     def _append_output(self, text: str) -> None:
         """Добавляет текст в область вывода."""
+        if not text:
+            return
         self.output_text.config(state=tk.NORMAL)
         self.output_text.insert(tk.END, text + "\n")
         self.output_text.see(tk.END)
         self.output_text.config(state=tk.DISABLED)
+
+    def _get_prompt(self) -> str:
+        """Возвращает строку приглашения с учетом текущего пути."""
+        path = self.vfs.current_path if self.vfs else "/"
+        return f"user@host:{path}$"
 
     def _run_script(self, script_path: str) -> None:
         """Выполняет команды из стартового скрипта."""
@@ -84,7 +82,7 @@ class EmulatorGUI:
                 for line in file:
                     cmd = line.strip()
                     if cmd:
-                        self._append_output(f"~$ {cmd}")
+                        self._append_output(f"{self._get_prompt()} {cmd}")
                         self._process_command(cmd)
         except FileNotFoundError:
             error_msg = f"Ошибка: файл скрипта '{script_path}' не найден"
@@ -97,7 +95,7 @@ class EmulatorGUI:
         self.input_var.set("")
         if not raw_input.strip():
             return
-        self._append_output(f"~$ {raw_input}")
+        self._append_output(f"{self._get_prompt()} {raw_input}")
         self._process_command(raw_input)
 
     def _process_command(self, raw_input: str) -> None:
@@ -114,6 +112,10 @@ class EmulatorGUI:
 
         command = tokens[0]
         args = tokens[1:]
+        
+        # Добавляем в историю (кроме самой команды history)
+        if command != "history":
+            self.history.append(raw_input)
 
         if command == "exit":
             self.root.quit()
@@ -134,10 +136,10 @@ class EmulatorGUI:
                     self._append_output(f"Ошибка сохранения: {error}")
                     self.logger.log(raw_input, str(error))
         else:
-            result = execute_stub(command, args)
+            result = execute_command(command, args, self.vfs, self.history)
             self._append_output(result)
             
-            if command not in ("ls", "cd"):
+            if command not in ("ls", "cd", "du", "history"):
                 self.logger.log(raw_input, "Команда не найдена")
             else:
                 self.logger.log(raw_input)
