@@ -139,7 +139,7 @@ class EmulatorGUI:
             result = execute_command(command, args, self.vfs, self.history)
             self._append_output(result)
             
-            if command not in ("ls", "cd", "du", "history"):
+            if command not in ("ls", "cd", "du", "history", "chown"):
                 self.logger.log(raw_input, "Команда не найдена")
             else:
                 self.logger.log(raw_input)
