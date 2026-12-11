@@ -107,6 +107,17 @@ class EmulatorGUI:
             self._append_output(f"log_path={self.log_path}")
             self._append_output(f"vfs_name={self.vfs_name}")
             self.logger.log(raw_input)
+        elif command == "vfs-save":
+        if not args:
+            self._append_output("Ошибка: укажите путь для сохранения")
+        else:
+            try:
+                self.vfs.save_to_disk(args[0])
+                self._append_output(f"VFS успешно сохранена в {args[0]}")
+                self.logger.log(raw_input)
+            except Exception as e:
+                self._append_output(f"Ошибка сохранения: {e}")
+                self.logger.log(raw_input, str(e))
         else:
             result = execute_stub(command, args)
             self._append_output(result)
