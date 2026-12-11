@@ -9,7 +9,6 @@ except ImportError:
     from parser import parse_input
     from commands import execute_stub
 
-# Константы (чтобы не было "магических чисел" по правилам)
 WINDOW_WIDTH = 600
 WINDOW_HEIGHT = 400
 DEFAULT_VFS_NAME = "default_vfs"
@@ -18,17 +17,26 @@ DEFAULT_VFS_NAME = "default_vfs"
 class EmulatorGUI:
     """Класс графического интерфейса эмулятора."""
 
-    def __init__(self, root: tk.Tk, vfs_name: str = DEFAULT_VFS_NAME) -> None:
+    def __init__(
+        self, 
+        root: tk.Tk, 
+        vfs_name: str = DEFAULT_VFS_NAME,
+        vfs_path: str = "",
+        log_path: str = ""
+    ) -> None:
         """Инициализирует окно и виджеты.
 
         Args:
             root: Главное окно Tkinter.
             vfs_name: Имя текущей VFS.
+            vfs_path: Путь к физическому расположению VFS.
+            log_path: Путь к лог-файлу.
         """
         self.root = root
         self.vfs_name = vfs_name
+        self.vfs_path = vfs_path
+        self.log_path = log_path
         
-        # Требование 2: Заголовок содержит имя VFS
         self.root.title(f"Эмулятор - VFS: {self.vfs_name}")
         self.root.geometry(f"{WINDOW_WIDTH}x{WINDOW_HEIGHT}")
 
@@ -36,16 +44,17 @@ class EmulatorGUI:
 
     def _setup_ui(self) -> None:
         """Создает элементы интерфейса."""
-        # Область вывода
         self.output_text = tk.Text(
             self.root, state=tk.DISABLED, wrap=tk.WORD, bg="black", fg="white"
         )
         self.output_text.pack(expand=True, fill=tk.BOTH, padx=5, pady=5)
 
-        # Строка ввода
+        input_frame = tk.Frame(self.root, bg="gray")
+        input_frame.pack(fill=tk.X, padx=5, pady=(0, 5))
+
         self.input_var = tk.StringVar()
-        self.entry = ttk.Entry(self.root, textvariable=self.input_var)
-        self.entry.pack(fill=tk.X, padx=5, pady=(0, 5))
+        self.entry = ttk.Entry(input_frame, textvariable=self.input_var)
+        self.entry.pack(fill=tk.X, padx=2, pady=2)
         self.entry.bind("<Return>", self._on_enter)
         self.entry.focus()
 
@@ -78,9 +87,13 @@ class EmulatorGUI:
         command = tokens[0]
         args = tokens[1:]
 
-        # Требование 5: Команда exit
         if command == "exit":
             self.root.quit()
+        elif command == "conf-dump":
+            # Требование Этапа 2: Вывод параметров в формате ключ-значение
+            self._append_output(f"vfs_path={self.vfs_path}")
+            self._append_output(f"log_path={self.log_path}")
+            self._append_output(f"vfs_name={self.vfs_name}")
         else:
             result = execute_stub(command, args)
             self._append_output(result)
