@@ -4,8 +4,10 @@ import tkinter as tk
 
 try:
     from src.gui import EmulatorGUI
+    from src.vfs import VFS
 except ImportError:
     from gui import EmulatorGUI
+    from vfs import VFS
 
 
 def parse_args() -> argparse.Namespace:
@@ -29,16 +31,25 @@ def main() -> None:
     """Запускает приложение."""
     args = parse_args()
     
-    # Требование Этапа 2: Отладочный вывод параметров при запуске
     print("--- Отладочный вывод параметров ---")
     print(f"Путь к VFS: {args.vfs or 'не задан'}")
     print(f"Путь к лог-файлу: {args.log or 'не задан'}")
     print(f"Путь к скрипту: {args.script or 'не задан'}")
     print("-----------------------------------")
 
+    # Загружаем VFS
+    vfs = VFS(args.vfs)
+    vfs_name = args.vfs if args.vfs else "default_vfs"
+
     root = tk.Tk()
-    # Передаем параметры в интерфейс
-    EmulatorGUI(root, vfs_path=args.vfs, log_path=args.log, script_path=args.script)
+    EmulatorGUI(
+        root, 
+        vfs_name=vfs_name,
+        vfs_path=args.vfs, 
+        log_path=args.log, 
+        script_path=args.script,
+        vfs_instance=vfs
+    )
     root.mainloop()
 
 
